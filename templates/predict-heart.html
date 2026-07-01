@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formularz Kardiologiczny</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-heart-pulse-fill text-danger me-2"></i>
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Strona Główna</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="#">Moduł Serca</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+
+                <div class="d-flex align-items-center mb-4 p-3 bg-white rounded shadow-sm border-start border-danger border-4">
+                    <div class="text-danger me-3">
+                        <i class="bi bi-heart-pulse" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-0 fw-bold">Kardiologiczny Panel Diagnostyczny</h2>
+                        <small class="text-muted">Wprowadź parametry kliniczne pacjenta, aby uruchomić predykcję ryzyka oraz analizę XAI, na podstawie danych: <a href="https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset" target="_blank" class="text-decoration-none text-primary fw-semibold"><i class="bi bi-box-arrow-up-right me-1"></i>danych</a></small>
+                    </div>
+                </div>
+
+                <form action="/result-heart" method="POST" class="bg-white p-4 rounded shadow-sm">
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-person-fill me-2"></i>Dane podstawowe</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="age" class="form-label fw-semibold">Wiek (age):</label>
+                            <input type="number" class="form-control" id="age" name="age" min="1" max="120" required placeholder="np. 71">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="sex" class="form-label fw-semibold">Płeć biologiczna (sex):</label>
+                            <select class="form-select" id="sex" name="sex" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="1">Mężczyzna</option>
+                                <option value="0">Kobieta</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="cp" class="form-label fw-semibold">Typ bólu w klatce (cp):</label>
+                            <select class="form-select" id="cp" name="cp" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="0">0: Typowy dławicowy (Angina)</option>
+                                <option value="1">1: Atypowy dławicowy</option>
+                                <option value="2">2: Ból niedławicowy</option>
+                                <option value="3">3: Asymptomatyczny</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-clipboard2-pulse-fill me-2"></i>Parametry krążeniowe i krew</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="trestbps" class="form-label fw-semibold">Spoczynkowe ciśnienie krwi (trestbps):</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="trestbps" name="trestbps" min="50" max="250" required placeholder="np. 112">
+                                <span class="input-group-text">mm Hg</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="chol" class="form-label fw-semibold">Poziom cholesterolu (chol):</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="chol" name="chol" min="100" max="600" required placeholder="np. 160">
+                                <span class="input-group-text">mg/dl</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="fbs" class="form-label fw-semibold">Cukier na czczo > 120 mg/dl (fbs):</label>
+                            <select class="form-select" id="fbs" name="fbs" required>
+                                <option value="0">0: Nie (≤ 120 mg/dl)</option>
+                                <option value="1">1: Tak (> 120 mg/dl)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="thalach" class="form-label fw-semibold">Max tętno podczas testu (thalach):</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="thalach" name="thalach" min="60" max="220" required placeholder="np. 125">
+                                <span class="input-group-text">bpm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-activity me-2"></i>Wyniki EKG i próby wysiłkowej</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="restecg" class="form-label fw-semibold">Spoczynkowe EKG (restecg):</label>
+                            <select class="form-select" id="restecg" name="restecg" required>
+                                <option value="0">0: Norma</option>
+                                <option value="1">1: Anomalia fali ST-T</option>
+                                <option value="2">2: Przerost lewej komory (Estes)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="exang" class="form-label fw-semibold">Dławica wywołana wysiłkiem (exang):</label>
+                            <select class="form-select" id="exang" name="exang" required>
+                                <option value="0">Nie</option>
+                                <option value="1">Tak</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="oldpeak" class="form-label fw-semibold">Obniżenie odcinka ST (oldpeak):</label>
+                            <input type="number" step="0.1" class="form-control" id="oldpeak" name="oldpeak" min="0" max="7" required placeholder="np. 1.6 (0 - 7)">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="slope" class="form-label fw-semibold">Nachylenie odcinka ST (slope):</label>
+                            <select class="form-select" id="slope" name="slope" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="0">0: Rosnące (Upsloping)</option>
+                                <option value="1">1: Płaskie (Flat)</option>
+                                <option value="2">2: Opadające (Downsloping)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-heart-pulse-fill me-2"></i>Anatomia naczyń i scyntygrafia</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="ca" class="form-label fw-semibold">Liczba głównych naczyń (ca):</label>
+                            <select class="form-select" id="ca" name="ca" required>
+                                <option value="0">0 naczyń zabarwionych fluoroskopią</option>
+                                <option value="1">1 naczynie zabarwione fluoroskopią</option>
+                                <option value="2">2 naczynia zabarwione fluoroskopią</option>
+                                <option value="3">3 naczynia zabarwione fluoroskopią</option>
+                            </select>
+                            <small class="text-muted">Liczba naczyń (0-3) widocznych w badaniu fluoroskopowym.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="thal" class="form-label fw-semibold">Scyntygrafia serca (thal):</label>
+                            <select class="form-select" id="thal" name="thal" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="0">0: Wynik prawidłowy (Normal)</option>
+                                <option value="1">1: Stały ubytek (Fixed defect)</option>
+                                <option value="2">2: Ubytek odwracalny (Reversable defect)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="/" class="btn btn-outline-secondary px-4 me-md-2">Anuluj</a>
+                        <button type="submit" class="btn btn-danger px-5 fw-bold">
+                            <i class="bi bi-lightning-charge-fill me-2"></i>Generuj Raport XAI
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0 small"> &copy; 2026 — Sekcja Kardiologiczna</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

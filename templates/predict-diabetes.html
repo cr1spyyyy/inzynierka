@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formularz Cukrzycowy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-heart-pulse-fill text-danger me-2"></i>
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Strona Główna</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="#">Moduł Cukrzycy</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row">
+            <div class="col-lg-9 mx-auto">
+
+                <div class="d-flex align-items-center mb-4 p-3 bg-white rounded shadow-sm border-start border-primary border-4">
+                    <div class="text-primary me-3">
+                        <i class="bi bi-droplet-half" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-0 fw-bold">Cukrzycowy Panel Diagnostyczny</h2>
+                        <small class="text-muted">Predykcja cukrzycy na podstawie <a href="https://www.kaggle.com/datasets/alexteboul/diabetes-health-indicators-dataset" target="_blank" class="text-decoration-none text-primary fw-semibold"><i class="bi bi-box-arrow-up-right me-1"></i>danych CDC BRFSS</a></small>
+                    </div>
+                </div>
+
+                <form action="/result-diabetes" method="POST" class="bg-white p-4 rounded shadow-sm">
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-heart-fill me-2"></i>Kliniczne czynniki ryzyka</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="HighBP" class="form-label fw-semibold">Wysokie ciśnienie:</label>
+                            <select class="form-select" id="HighBP" name="HighBP" required>
+                                <option value="0.0">0: Nie (Ciśnienie w normie)</option>
+                                <option value="1.0">1: Tak (Zdiagnozowane nadciśnienie)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="HighChol" class="form-label fw-semibold">Wysoki cholesterol:</label>
+                            <select class="form-select" id="HighChol" name="HighChol" required>
+                                <option value="0.0">0: Nie (Poziom prawidłowy)</option>
+                                <option value="1.0">1: Tak (Zdiagnozowany wysoki cholesterol)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="CholCheck" class="form-label fw-semibold">Badanie cholesterolu:</label>
+                            <select class="form-select" id="CholCheck" name="CholCheck" required>
+                                <option value="0.0">0: Nie badano w ciągu ostatnich 5 lat</option>
+                                <option value="1.0" selected>1: Badano w ciągu ostatnich 5 lat</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="BMI" class="form-label fw-semibold">Wskaźnik masy ciała (BMI):</label>
+                            <input type="number" step="1" class="form-control" id="BMI" name="BMI" min="10" max="60" required placeholder="np. 27">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="Sex" class="form-label fw-semibold">Płeć biologiczna:</label>
+                            <select class="form-select" id="Sex" name="Sex" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="1.0">Mężczyzna</option>
+                                <option value="0.0">Kobieta</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="Age" class="form-label fw-semibold">Kategoria wiekowa:</label>
+                            <select class="form-select" id="Age" name="Age" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="1.0">1: 18-24 lata</option>
+                                <option value="2.0">2: 25-29 lat</option>
+                                <option value="3.0">3: 30-34 lata</option>
+                                <option value="4.0">4: 35-39 lat</option>
+                                <option value="5.0">5: 40-44 lata</option>
+                                <option value="6.0">6: 45-49 lat</option>
+                                <option value="7.0">7: 50-54 lata</option>
+                                <option value="8.0">8: 55-59 lat</option>
+                                <option value="9.0">9: 60-64 lata</option>
+                                <option value="10.0">10: 65-69 lat</option>
+                                <option value="11.0">11: 70-74 lata</option>
+                                <option value="12.0">12: 75-79 lat</option>
+                                <option value="13.0">13: 80 lat i więcej</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-activity me-2"></i>Historia medyczna i samopoczucie</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="Stroke" class="form-label fw-semibold">Przebyty udar mózgu:</label>
+                            <select class="form-select" id="Stroke" name="Stroke" required>
+                                <option value="0.0">0: Nie</option>
+                                <option value="1.0">1: Tak</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="HeartDiseaseorAttack" class="form-label fw-semibold">Choroba/Zawał serca:</label>
+                            <select class="form-select" id="HeartDiseaseorAttack" name="HeartDiseaseorAttack" required>
+                                <option value="0.0">0: Nie (Brak choroby wieńcowej)</option>
+                                <option value="1.0">1: Tak (Choroba wieńcowa lub zawał)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="DiffWalk" class="form-label fw-semibold">Trudności z chodzeniem:</label>
+                            <select class="form-select" id="DiffWalk" name="DiffWalk" required>
+                                <option value="0.0">0: Nie</option>
+                                <option value="1.0">1: Tak (Poważne problemy ze schodami/chodzeniem)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="GenHlth" class="form-label fw-semibold">Ogólne zdrowie:</label>
+                            <select class="form-select" id="GenHlth" name="GenHlth" required>
+                                <option value="1.0">1: Doskonałe</option>
+                                <option value="2.0">2: Bardzo dobre</option>
+                                <option value="3.0">3: Dobre</option>
+                                <option value="4.0">4: Zadowalające</option>
+                                <option value="5.0">5: Złe</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="MentHlth" class="form-label fw-semibold">Zdrowie psychiczne:</label>
+                            <input type="number" class="form-control" id="MentHlth" name="MentHlth" min="0" max="30" required placeholder="Dni w miesiącu (0-30)">
+                            <small class="text-muted">Ile dni w ost. 30 dniach pacjent czuł stres/depresję?</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="PhysHlth" class="form-label fw-semibold">Zdrowie fizyczne:</label>
+                            <input type="number" class="form-control" id="PhysHlth" name="PhysHlth" min="0" max="30" required placeholder="Dni w miesiącu (0-30)">
+                            <small class="text-muted">Ile dni w ost. 30 dniach pacjent czuł uraz/chorobę?</small>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-person-heart me-2"></i>Styl życia i nawyki żywieniowe</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="Smoker" class="form-label fw-semibold">Historia palenia:</label>
+                            <select class="form-select" id="Smoker" name="Smoker" required>
+                                <option value="0.0">0: Nie (Wypalił < 100 papierosów w życiu)</option>
+                                <option value="1.0">1: Tak (Wypalił min. 100 papierosów)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="PhysActivity" class="form-label fw-semibold">Aktywność fizyczna:</label>
+                            <select class="form-select" id="PhysActivity" name="PhysActivity" required>
+                                <option value="1.0">1: Tak (Ruch poza pracą w ost. 30 dni)</option>
+                                <option value="0.0">0: Nie (Brak aktywności)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="HvyAlcoholConsump" class="form-label fw-semibold">Alkoholizm:</label>
+                            <select class="form-select" id="HvyAlcoholConsump" name="HvyAlcoholConsump" required>
+                                <option value="0.0">0: Nie</option>
+                                <option value="1.0">1: Tak (M: >14 drinków/tydz, K: >7 drinków/tydz)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Fruits" class="form-label fw-semibold">Spożywanie owoców:</label>
+                            <select class="form-select" id="Fruits" name="Fruits" required>
+                                <option value="1.0">1: Tak (Spożywa owoce min. 1 raz dziennie)</option>
+                                <option value="0.0">0: Nie (Rzadziej niż raz dziennie)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Veggies" class="form-label fw-semibold">Spożywanie warzyw:</label>
+                            <select class="form-select" id="Veggies" name="Veggies" required>
+                                <option value="1.0">1: Tak (Spożywa warzywa min. 1 raz dziennie)</option>
+                                <option value="0.0">0: Nie (Rzadziej niż raz dziennie)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3"><i class="bi bi-wallet2 me-2"></i>Status socjoekonomiczny i opieka</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="AnyHealthcare" class="form-label fw-semibold">Ubezpieczenie medyczne:</label>
+                            <select class="form-select" id="AnyHealthcare" name="AnyHealthcare" required>
+                                <option value="1.0" selected>1: Posiada jakiekolwiek ubezpieczenie/opiekę</option>
+                                <option value="0.0">0: Brak ubezpieczenia</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="NoDocbcCost" class="form-label fw-semibold">Bariera finansowa:</label>
+                            <select class="form-select" id="NoDocbcCost" name="NoDocbcCost" required>
+                                <option value="0.0">0: Nie (Koszt nie stanowił bariery w wizycie)</option>
+                                <option value="1.0">1: Tak (Zrezygnował z lekarza w ost. 12 mies. przez koszty)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Education" class="form-label fw-semibold">Poziom wykształcenia:</label>
+                            <select class="form-select" id="Education" name="Education" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="1.0">1: Brak szkoły lub tylko przedszkole</option>
+                                <option value="2.0">2: Szkoła podstawowa (Grades 1-8)</option>
+                                <option value="3.0">3: Szkoła średnia nieukończona (Grades 9-11)</option>
+                                <option value="4.0">4: Szkoła średnia ukończona / Matura</option>
+                                <option value="5.0">5: Szkoła policealna / Studia nieukończone</option>
+                                <option value="6.0">6: Ukończone studia wyższe / Licencjat lub Magister</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Income" class="form-label fw-semibold">Poziom dochodu rocznego:</label>
+                            <select class="form-select" id="Income" name="Income" required>
+                                <option value="" selected disabled>Wybierz...</option>
+                                <option value="1.0">1: Mniej niż $10,000</option>
+                                <option value="2.0">2: Od $10,000 do $14,999</option>
+                                <option value="3.0">3: Od $15,000 do $19,999</option>
+                                <option value="4.0">4: Od $20,000 do $24,999</option>
+                                <option value="5.0">5: Od $25,000 do $34,999</option>
+                                <option value="6.0">6: Od $35,000 do $49,999</option>
+                                <option value="7.0">7: Od $50,000 do $74,999</option>
+                                <option value="8.0">8: $75,000 lub więcej</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="/" class="btn btn-outline-secondary px-4 me-md-2">Anuluj</a>
+                        <button type="submit" class="btn btn-primary px-5 fw-bold">
+                            <i class="bi bi-lightning-charge-fill me-2"></i>Generuj Raport XAI
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0 small"> &copy; 2026 — Sekcja Cukrzycowa</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
