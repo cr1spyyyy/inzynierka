@@ -1,6 +1,9 @@
 import shap
 import joblib
 import time
+import uuid
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pandas as pd
 from lime import lime_tabular
@@ -45,11 +48,23 @@ patient_data_heart = {
     'thal': 2
 }
 
-def shap_explaination(model_path, patient_data, plot_path):
+def shap_explaination(model_path, patient_data, disease_type, model_name):
+    """
+    :param model_path: ścieżka modelu
+    :param patient_data: dane pacjenta
+    :param disease_type: typ choroby, który badamy (heart lub diabetes)
+    :param model_name: nazwa modelu
+    :return: opis analizy modelu, czynniki zwiększajace ryzyko choroby, czynniki zmnniejszajace ryzyko choroby, nazwa pliku z wykresem
+    """
 
     #dane do odpowiedniego formatu
 
-    patient_data = pd.DataFrame([patient_data])
+    feature_order = [
+        'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
+    ]
+
+    df_raw = pd.DataFrame([patient_data])
+    patient_data = df_raw[feature_order]
     model = joblib.load(model_path)
 
     #licznik klas decyzyjnych (2 lub 3)
@@ -105,33 +120,62 @@ def shap_explaination(model_path, patient_data, plot_path):
     risk_params.sort(reverse=True, key= lambda  x: x[2])
     protective_params.sort(key= lambda  x: x[2])
 
+    # lista parametrow zwiekszajacych ryzyko choroby
+    risk_strings = []
+    risk_strings_desc = []
+    for name, value, importance in risk_params[:3]:
+        pl_name = translated_feature_name(name, disease_type)
+        risk_strings.append(f"{pl_name} - {value} - (wpływ: +{importance:.2f})")
+        risk_strings_desc.append(f"{pl_name} (wpływ: +{importance:.2f})")
+
+    risk_text_formatted = ", ".join(risk_strings_desc)
+
+    # lista parametrow obnizajacych ryzyko
+    protective_strings = []
+    protective_strings_desc = []
+    for name, value, importance in protective_params[:3]:
+        pl_name = translated_feature_name(name, disease_type)
+        protective_strings.append(f"{pl_name} - {value} - (wpływ: {importance:.2f})")
+        protective_strings_desc.append(f"{pl_name} (wpływ: {importance:.2f})")
+
+    protective_text_formatted = ", ".join(protective_strings_desc)
+
+    unique_id = uuid.uuid4().hex[:8]
+
+    model_name = 'rf' if 'rf' in model_name else 'xgb'
+
+    display_name = "Random Forser" if 'rf' in model_name else "XGBoost"
+
+    # unikatowa nazwa pliku wynikowego
+
+    filename = f"shap_{disease_type}_{model_name}_{unique_id}.png"
 
     #print(risk_params)
     #print(protective_params)
-
-    print(f"SHAP\n"
-          f"Czynniki, które najbardziej zwiększają ryzyko:\n")
-    for names, values, importance in risk_params[:3]:
-        print(f"{names} - (wartosc: {values}) - z wplywem: {importance: .2f}")
-
-    print(f"\nCzynniki, które zmniejszają ryzyko: \n")
-
-    for names,values, importance in protective_params[:3]:
-        print(f"{names} - (wartosc: {values}) - z wplywem: {importance: .2f}")
-
 
     plt.clf()
 
     #rysowanie wykresu
 
-    #shap.plots.waterfall(single_shap, show=False)
-    #plt.savefig(f"{plot_path}.png", bbox_inches='tight', dpi=150)
-    #plt.close()
-
-    print(f"SHAP EXPLANATION: Wykres zapisano jako {plot_path}.png")
+    shap.plots.waterfall(single_shap, show=False)
+    plt.savefig(f"static/plots/{filename}", bbox_inches='tight', dpi=150)
+    plt.close()
 
     answer_time = time_stop - time_start
-    return answer_time
+
+    prediction = model.predict_proba(patient_data)[0][1]
+    prediction = round(prediction * 100, 1)
+
+    description = (
+        f"Analiza SHAP dla modelu {display_name} wykazała, że dla tego konkretnego rekordu "
+        f"najważniejszymi czynnikami zwiększającymi ryzyko choroby są: {risk_text_formatted}. "
+        f"Z kolei czynnikami najbardziej obniżającymi predykcję są: {protective_text_formatted}. "
+        f"Czas działania modelu: {round(answer_time, 3)}s. "
+        f"Ryzyko choroby serca: {prediction}%"
+    )
+
+
+    return description, risk_strings, protective_strings, filename
 
 
 
@@ -190,15 +234,15 @@ def lime_explanation(model_path, patient_data, train_data, plot_path):
     # print(risk_params)
     # print(protective_params)
 
-    print(f"LIME\n"
-          f"Czynniki, które najbardziej zwiększają ryzyko:\n")
-    for name, importance in risk_params[:3]:
-        print(f"{name} - z wplywem: {importance: .2f}")
-
-    print(f"\nCzynniki, które zmniejszają ryzyko: \n")
-
-    for name, importance in protective_params[:3]:
-        print(f"{name} - z wplywem: {importance: .2f}")
+    # print(f"LIME\n"
+    #       f"Czynniki, które najbardziej zwiększają ryzyko:\n")
+    # for name, importance in risk_params[:3]:
+    #     print(f"{name} - z wplywem: {importance: .2f}")
+    #
+    # print(f"\nCzynniki, które zmniejszają ryzyko: \n")
+    #
+    # for name, importance in protective_params[:3]:
+    #     print(f"{name} - z wplywem: {importance: .2f}")
 
     plt.clf()
 
@@ -210,6 +254,44 @@ def lime_explanation(model_path, patient_data, train_data, plot_path):
 
     answer_time = time_stop - time_start
     return answer_time
+
+
+def translated_feature_name(feature_name, disease_type):
+
+    heart_translations = {
+        'age': 'Wiek',
+        'sex': 'Płeć (1=M, 0=K)',
+        'cp': 'Typ bólu w klatce piersiowej (cp)',
+        'trestbps': 'Spoczynkowe ciśnienie krwi (trestbps)',
+        'chol': 'Cholesterol całkowity (chol)',
+        'fbs': 'Cukier we krwi na czczo > 120 mg/dl (fbs)',
+        'restecg': 'Wynik elektrokardiografii spoczynkowej (restecg)',
+        'thalach': 'Maksymalne osiągnięte tętno (thalach)',
+        'exang': 'Dławica piersiowa wywołana wysiłkiem (exang)',
+        'oldpeak': 'Obniżenie odcinka ST wywołane wysiłkiem (oldpeak)',
+        'slope': 'Nachylenie odcinka ST w szczytowym wysiłku (slope)',
+        'ca': 'Liczba głównych naczyń zablokowanych we fluroskopii (ca)',
+        'thal': 'Wynik scyntygrafii serca (thal)'
+    }
+
+    diabetes_translations = {
+        'Pregnancies': 'Liczba ciąż',
+        'Glucose': 'Stężenie glukozy (Glucose)',
+        'BloodPressure': 'Rozkurczowe ciśnienie krwi (BloodPressure)',
+        'SkinThickness': 'Grubość fałdu skórnego nad tricpsem (SkinThickness)',
+        'Insulin': 'Poziom insuliny we krwi (Insulin)',
+        'BMI': 'Wskaźnik masy ciała (BMI)',
+        'DiabetesPedigreeFunction': 'Wskaźnik obciążenia rodzinnego cukrzycą (DiabetesPedigreeFunction)',
+        'Age': 'Wiek (Age)'
+    }
+
+    # Wybór odpowiedniego słownika
+    if disease_type == 'heart':
+        return heart_translations.get(feature_name, feature_name)
+    elif disease_type == 'diabetes':
+        return diabetes_translations.get(feature_name, feature_name)
+
+    return feature_name
 
 
 
@@ -230,6 +312,6 @@ x_train_heart = df_heart.drop(columns=['target'])
 #lime_explanation('models/xgb_heart.pkl', patient_data_heart, x_train_heart,'plots/lime_xgb_heart')
 
 #lime_explanation('models/rf_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_rf_diabetes')
-lime_explanation('models/xgb_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_xgb_diabetes')
+#lime_explanation('models/xgb_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_xgb_diabetes')
 
 #TODO zrobic sformatowany tekst odpowiedzi pod strone + docstringi
