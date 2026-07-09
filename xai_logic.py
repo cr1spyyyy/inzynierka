@@ -8,45 +8,6 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from lime import lime_tabular
 
-patient_data_diabetes = {
-    'HighBP': 1.0,
-    'HighChol': 0.0,
-    'CholCheck': 1.0,
-    'BMI': 27.0,
-    'Smoker': 0.0,
-    'Stroke': 0.0,
-    'HeartDiseaseorAttack': 0.0,
-    'PhysActivity': 1.0,
-    'Fruits': 1.0,
-    'Veggies': 1.0,
-    'HvyAlcoholConsump': 0.0,
-    'AnyHealthcare': 1.0,
-    'NoDocbcCost': 0.0,
-    'GenHlth': 2.0,
-    'MentHlth': 0.0,
-    'PhysHlth': 0.0,
-    'DiffWalk': 0.0,
-    'Sex': 0.0,
-    'Age': 11.0,
-    'Education': 3.0,
-    'Income': 6.0
-}
-
-patient_data_heart = {
-    'age': 71,
-    'sex': 0,
-    'cp': 0,
-    'trestbps': 112,
-    'chol': 160,
-    'fbs': 0,
-    'restecg': 1,
-    'thalach': 125,
-    'exang': 0,
-    'oldpeak': 1.6,
-    'slope': 1,
-    'ca':1,
-    'thal': 2
-}
 
 def shap_explaination(model_path, patient_data, disease_type, model_name):
     """
@@ -59,9 +20,16 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
 
     #dane do odpowiedniego formatu
 
-    feature_order = [
+    feature_order_heart = [
         'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
     ]
+
+    feature_order_diabetes = [
+        'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke', 'HeartDiseaseorAttack', 'PhysActivity', 'Fruits', 'Veggies', 'HvyAlcoholConsump',
+        'AnyHealthcare', 'NoDocbcCost', 'GenHlth', 'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
+    ]
+
+    feature_order = feature_order_heart if 'heart' == disease_type else feature_order_diabetes
 
     df_raw = pd.DataFrame([patient_data])
     patient_data = df_raw[feature_order]
@@ -140,11 +108,9 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
 
     protective_text_formatted = ", ".join(protective_strings_desc)
 
-    unique_id = uuid.uuid4().hex[:8]
-
     model_name = 'rf' if 'rf' in model_name else 'xgb'
-
-    display_name = "Random Forser" if 'rf' in model_name else "XGBoost"
+    display_name = "Random Forset" if 'rf' in model_name else "XGBoost"
+    unique_id = uuid.uuid4().hex[:8]
 
     # unikatowa nazwa pliku wynikowego
 
@@ -175,16 +141,28 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
     )
 
 
-    return description, risk_strings, protective_strings, filename
+    return description, risk_strings, protective_strings, filename, prediction
 
 
 
-def lime_explanation(model_path, patient_data, train_data, plot_path):
+def lime_explanation(model_path, patient_data, train_data, disease_type, model_name):
+
+    feature_order_heart = [
+        'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
+    ]
+
+    feature_order_diabetes = [
+        'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke', 'HeartDiseaseorAttack', 'PhysActivity', 'Fruits', 'Veggies', 'HvyAlcoholConsump',
+        'AnyHealthcare', 'NoDocbcCost', 'GenHlth', 'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
+    ]
+
+    feature_order = feature_order_heart if 'heart' == disease_type else feature_order_diabetes
 
     #nazwy klas i wektor danych pacjenta
-
-    feature_names = list(patient_data.keys())
-    patient_data = pd.DataFrame([patient_data]).iloc[0].values
+    df_raw = pd.DataFrame([patient_data])
+    df_ordered = df_raw[feature_order]
+    feature_names = list(df_ordered.columns)
+    patient_data = df_ordered.iloc[0].values
 
     model = joblib.load(model_path)
 
@@ -217,7 +195,6 @@ def lime_explanation(model_path, patient_data, train_data, plot_path):
     time_stop = time.time()
 
     lime_params = exp.as_list(label = choosen_cc)
-    #print(exp.as_list(label=choosen_cc))
 
     risk_params = []
     protective_params = []
@@ -231,29 +208,48 @@ def lime_explanation(model_path, patient_data, train_data, plot_path):
     risk_params.sort(reverse=True, key = lambda x: x[1])
     protective_params.sort(key = lambda x: x[1])
 
-    # print(risk_params)
-    # print(protective_params)
+    # lista parametrow zwiekszajacych ryzyko choroby
+    risk_strings = []
+    for name, importance in risk_params[:3]:
+        pl_name = translated_feature_name(name, disease_type)
+        risk_strings.append(f"{pl_name} - (wpływ: +{importance:.2f})")
 
-    # print(f"LIME\n"
-    #       f"Czynniki, które najbardziej zwiększają ryzyko:\n")
-    # for name, importance in risk_params[:3]:
-    #     print(f"{name} - z wplywem: {importance: .2f}")
-    #
-    # print(f"\nCzynniki, które zmniejszają ryzyko: \n")
-    #
-    # for name, importance in protective_params[:3]:
-    #     print(f"{name} - z wplywem: {importance: .2f}")
+    risk_text_formatted = ", ".join(risk_strings)
+
+    # lista parametrow obnizajacych ryzyko
+    protective_strings = []
+    for name, importance in protective_params[:3]:
+        pl_name = translated_feature_name(name, disease_type)
+        protective_strings.append(f"{pl_name} - (wpływ: {importance:.2f})")
+
+    protective_text_formatted = ", ".join(protective_strings)
+
+    #unikatowa nazwa pliku
+    model_name = 'rf' if 'rf' in model_name else 'xgb'
+    display_name = "Random Forest" if 'rf' in model_name else "XGBoost"
+    unique_id = uuid.uuid4().hex[:8]
+    filename = f"lime_{disease_type}_{model_name}_{unique_id}.png"
 
     plt.clf()
 
     #rysowanie wykresu
     fig = exp.as_pyplot_figure(label=choosen_cc)
-    fig.savefig(f"{plot_path}.png", bbox_inches="tight", dpi=150)
-
-    print(f"LIME EXPLANATION: Wykres zapisano jako {plot_path}.png")
+    fig.savefig(f"static/plots/{filename}", bbox_inches="tight", dpi=150)
 
     answer_time = time_stop - time_start
-    return answer_time
+
+    prediction = model.predict_proba(df_ordered)[0][1]
+    prediction = round(prediction * 100, 1)
+
+    description = (
+        f"Analiza LIME dla modelu {display_name} wykazała, że dla tego konkretnego rekordu "
+        f"najważniejszymi czynnikami zwiększającymi ryzyko choroby są: {risk_text_formatted}. "
+        f"Z kolei czynnikami najbardziej obniżającymi predykcję są: {protective_text_formatted}. "
+        f"Czas działania modelu: {round(answer_time, 3)}s. "
+        f"Ryzyko choroby serca: {prediction}%"
+    )
+
+    return description, risk_strings, protective_strings, filename, prediction
 
 
 def translated_feature_name(feature_name, disease_type):
@@ -275,21 +271,35 @@ def translated_feature_name(feature_name, disease_type):
     }
 
     diabetes_translations = {
-        'Pregnancies': 'Liczba ciąż',
-        'Glucose': 'Stężenie glukozy (Glucose)',
-        'BloodPressure': 'Rozkurczowe ciśnienie krwi (BloodPressure)',
-        'SkinThickness': 'Grubość fałdu skórnego nad tricpsem (SkinThickness)',
-        'Insulin': 'Poziom insuliny we krwi (Insulin)',
+        'HighBP': 'Wysokie ciśnienie krwi (HighBP)',
+        'HighChol': 'Wysoki poziom cholesterolu (HighChol)',
+        'CholCheck': 'Badanie cholesterolu w ciągu ostatnich 5 lat (CholCheck)',
         'BMI': 'Wskaźnik masy ciała (BMI)',
-        'DiabetesPedigreeFunction': 'Wskaźnik obciążenia rodzinnego cukrzycą (DiabetesPedigreeFunction)',
-        'Age': 'Wiek (Age)'
+        'Smoker': 'Status palacza tytoniu (Smoker)',
+        'Stroke': 'Przebyty udar mózgu (Stroke)',
+        'HeartDiseaseorAttack': 'Choroba wieńcowa lub zawał serca (HeartDiseaseorAttack)',
+        'PhysActivity': 'Aktywność fizyczna w ostatnich 30 dniach (PhysActivity)',
+        'Fruits': 'Spożywanie owoców min. raz dziennie (Fruits)',
+        'Veggies': 'Spożywanie warzyw min. raz dziennie (Veggies)',
+        'HvyAlcoholConsump': 'Nadmierne spożywanie alkoholu (HvyAlcoholConsump)',
+        'AnyHealthcare': 'Posiadanie ubezpieczenia zdrowotnego (AnyHealthcare)',
+        'NoDocbcCost': 'Rezygnacja z lekarza kosztem wysokich cen (NoDocbcCost)',
+        'GenHlth': 'Ogólna ocena stanu zdrowia pacjenta (GenHlth)',
+        'MentHlth': 'Liczba dni złego stanu psychicznego w miesiącu (MentHlth)',
+        'PhysHlth': 'Liczba dni złego stanu fizycznego w miesiącu (PhysHlth)',
+        'DiffWalk': 'Trudności z poruszaniem się lub wchodzeniem po schodach (DiffWalk)',
+        'Sex': 'Płeć biologiczna (Sex)',
+        'Age': 'Kategoria wiekowa pacjenta (Age)',
+        'Education': 'Poziom wykształcenia (Education)',
+        'Income': 'Poziom dochodów rocznych gospodarstwa (Income)'
     }
 
     # Wybór odpowiedniego słownika
-    if disease_type == 'heart':
-        return heart_translations.get(feature_name, feature_name)
-    elif disease_type == 'diabetes':
-        return diabetes_translations.get(feature_name, feature_name)
+    translations = heart_translations if disease_type == 'heart' else diabetes_translations
+
+    for key_raw, key_translated in translations.items():
+        if key_raw in feature_name:
+            return feature_name.replace(key_raw, key_translated)
 
     return feature_name
 

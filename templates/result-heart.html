@@ -31,7 +31,6 @@
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="/">
                 <i class="bi bi-heart-pulse-fill text-danger me-2"></i>
-                <strong>MedXAI</strong>
             </a>
             <div class="collapse navbar-collapse">
                 <ul class="navbar-nav me-auto">
@@ -64,7 +63,7 @@
                         <p class="text-muted mb-3">Analiza wykonana za pomocą modelu: <span class="badge bg-primary">{{ selected_model_name }}</span></p>
 
                         <div class="d-flex justify-content-center align-items-center gap-3">
-                            <span class="display-3 fw-bold text-danger">{{ prediction_probability }}%</span>
+                            <span class="display-3 fw-bold text-danger">{{ (shap_pred + lime_pred)/2 }}%</span>
                             <div class="text-start">
                                 <h5 class="mb-0 fw-bold">Prawdopodobieństwo choroby serca</h5>
                                 <small class="text-muted">Próg decyzyjny klasyfikatora wynosi 50%</small>
@@ -82,10 +81,8 @@
             </div>
         </div>
 
-        <div class="row g-4">
-
-            <div class="col-lg-6">
-                <div class="card h-100 shadow-sm border-0">
+<div class="row g-4 mb-5"> <div class="col-lg-6">
+                <div class="card h-100 shadow-sm border-0 d-flex flex-column">
                     <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
                         <span class="p-2 bg-danger-subtle rounded text-danger me-3"><i class="bi bi-bar-chart-steps fs-4"></i></span>
                         <div>
@@ -93,7 +90,7 @@
                             <small class="text-muted">Precyzyjny podział wpływu cech na podstawie teorii gier</small>
                         </div>
                     </div>
-                    <div class="card-body p-4">
+                    <div class="card-body p-4 flex-grow-1 d-flex flex-column">
                         <div class="mb-4 text-center">
                             <h6 class="fw-semibold text-muted text-start mb-2"><i class="bi bi-image me-1"></i>Wykres istotności cech SHAP</h6>
                             {% if shap_chart %}
@@ -105,7 +102,7 @@
                             {% endif %}
                         </div>
 
-                        <div class="xai-box p-3">
+                        <div class="xai-box p-3 mt-auto">
                             <h6 class="fw-bold text-danger border-bottom pb-2 mb-2"><i class="bi bi-chat-left-text-fill me-2"></i>Analiza kliniczna SHAP:</h6>
                             <p class="card-text small text-dark lh-base" style="text-align: justify;">
                                 {{ shap_description }}
@@ -116,7 +113,7 @@
             </div>
 
             <div class="col-lg-6">
-                <div class="card h-100 shadow-sm border-0">
+                <div class="card h-100 shadow-sm border-0 d-flex flex-column">
                     <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
                         <span class="p-2 bg-primary-subtle rounded text-primary me-3"><i class="bi bi-geo-fill fs-4"></i></span>
                         <div>
@@ -124,7 +121,7 @@
                             <small class="text-muted">Interpretacja lokalna wokół konkretnego przypadku pacjenta</small>
                         </div>
                     </div>
-                    <div class="card-body p-4">
+                    <div class="card-body p-4 flex-grow-1 d-flex flex-column">
                         <div class="mb-4 text-center">
                             <h6 class="fw-semibold text-muted text-start mb-2"><i class="bi bi-image me-1"></i>Wykres wpływu cech LIME</h6>
                             {% if lime_chart %}
@@ -136,7 +133,7 @@
                             {% endif %}
                         </div>
 
-                        <div class="xai-box p-3">
+                        <div class="xai-box p-3 mt-auto">
                             <h6 class="fw-bold text-primary border-bottom pb-2 mb-2"><i class="bi bi-chat-left-text-fill me-2"></i>Analiza kliniczna LIME:</h6>
                             <p class="card-text small text-dark lh-base" style="text-align: justify;">
                                 {{ lime_description }}
@@ -148,64 +145,87 @@
 
         </div>
 
-        <div class="row g-4">
-            <div class="col-lg-6 border-end">
-                <h5 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-steps me-2 text-danger"></i>Determinanty według SHAP</h5>
-                <div class="row g-2">
-                    <div class="col-12">
-                        <div class="p-2 bg-danger-subtle rounded border-start border-danger border-3">
-                            <small class="fw-bold text-danger d-block mb-1"><i class="bi bi-arrow-up-circle-fill me-1"></i>Top 3 wzrost ryzyka (SHAP):</small>
-                            <ol class="mb-0 xsmall fw-semibold text-dark ps-3">
-                                <li>{{ shap_risk_1 }}</li>
-                                <li>{{ shap_risk_2 }}</li>
-                                <li>{{ shap_risk_3 }}</li>
-                            </ol>
-                        </div>
-                    </div>
-                    <div class="col-12 mt-2">
-                        <div class="p-2 bg-success-subtle rounded border-start border-success border-3">
-                            <small class="fw-bold text-success d-block mb-1"><i class="bi bi-arrow-down-circle-fill me-1"></i>Top 3 obniżenie ryzyka (SHAP):</small>
-                            <ol class="mb-0 xsmall fw-semibold text-dark ps-3">
-                                <li>{{ shap_prot_1 }}</li>
-                                <li>{{ shap_prot_2 }}</li>
-                                <li>{{ shap_prot_3 }}</li>
-                            </ol>
-                        </div>
-                    </div>
+        <div class="card shadow-sm border-0 mt-5 mb-5">
+            <div class="card-body p-4">
+                <div class="border-bottom pb-2 mb-4">
+                    <h4 class="fw-bold text-dark mb-1">
+                        <i class="bi bi-layout-split me-2 text-primary"></i>Zestawienie najistotniejszych wartości
+                    </h4>
+                    <p class="text-muted small mb-0">
+                        Bezpośrednie porównanie cech, które miały matematycznie największy wpływ na końcową diagnozę według obu algorytmów XAI.
+                    </p>
                 </div>
-            </div>
 
-            <div class="col-lg-6">
-                <h5 class="fw-bold text-dark mb-3"><i class="bi bi-geo-fill me-2 text-primary"></i>Determinanty według LIME</h5>
-                <div class="row g-2">
-                    <div class="col-12">
-                        <div class="p-2 bg-danger-subtle rounded border-start border-danger border-3">
-                            <small class="fw-bold text-danger d-block mb-1"><i class="bi bi-arrow-up-circle-fill me-1"></i>Top 3 wzrost ryzyka (LIME):</small>
-                            <ol class="mb-0 xsmall fw-semibold text-dark ps-3">
-                                <li>{{ lime_risk_1 }}</li>
-                                <li>{{ lime_risk_2 }}</li>
-                                <li>{{ lime_risk_3 }}</li>
-                            </ol>
+                <div class="row g-4">
+                    <div class="col-lg-6 border-end">
+                        <h5 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-bar-chart-steps me-2 text-danger"></i>Najistotniejsze cechy według SHAP
+                        </h5>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="p-3 bg-danger-subtle rounded border-start border-danger border-4">
+                                    <small class="fw-bold text-danger d-block mb-1">
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Top 3 wzrost ryzyka:
+                                    </small>
+                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                        <li>{{ shap_risk_1 }}</li>
+                                        <li>{{ shap_risk_2 }}</li>
+                                        <li>{{ shap_risk_3 }}</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <div class="p-3 bg-success-subtle rounded border-start border-success border-4">
+                                    <small class="fw-bold text-success d-block mb-1">
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Top 3 obniżenie ryzyka:
+                                    </small>
+                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                        <li>{{ shap_prot_1 }}</li>
+                                        <li>{{ shap_prot_2 }}</li>
+                                        <li>{{ shap_prot_3 }}</li>
+                                    </ol>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-12 mt-2">
-                        <div class="p-2 bg-success-subtle rounded border-start border-success border-3">
-                            <small class="fw-bold text-success d-block mb-1"><i class="bi bi-arrow-down-circle-fill me-1"></i>Top 3 obniżenie ryzyka (LIME):</small>
-                            <ol class="mb-0 xsmall fw-semibold text-dark ps-3">
-                                <li>{{ lime_prot_1 }}</li>
-                                <li>{{ lime_prot_2 }}</li>
-                                <li>{{ lime_prot_3 }}</li>
-                            </ol>
+
+                    <div class="col-lg-6">
+                        <h5 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-geo-fill me-2 text-primary"></i>Najistotniejsze cechy wedlug LIME
+                        </h5>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="p-3 bg-danger-subtle rounded border-start border-danger border-4">
+                                    <small class="fw-bold text-danger d-block mb-1">
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Top 3 wzrost ryzyka:
+                                    </small>
+                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                        <li>{{ lime_risk_1 }}</li>
+                                        <li>{{ lime_risk_2 }}</li>
+                                        <li>{{ lime_risk_3 }}</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <div class="p-3 bg-success-subtle rounded border-start border-success border-4">
+                                    <small class="fw-bold text-success d-block mb-1">
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Top 3 obniżenie ryzyka:
+                                    </small>
+                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                        <li>{{ lime_prot_1 }}</li>
+                                        <li>{{ lime_prot_2 }}</li>
+                                        <li>{{ lime_prot_3 }}</li>
+                                    </ol>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
-    </div>
 
-    </div>
-
-    <footer class="bg-dark text-white text-center py-3 mt-5">
+    </div> <footer class="bg-dark text-white text-center py-3">
         <p class="mb-0 small">Raport Medyczny</p>
     </footer>
 

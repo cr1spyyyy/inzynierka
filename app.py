@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, url_for
 from xai_logic import shap_explaination, lime_explanation
+import pandas as pd
 
 app = Flask(__name__)
 
@@ -28,13 +29,30 @@ def result_heart():
     except (ValueError, TypeError):
             return "Sprawdź poprawność wprowadzonych danych", 400
 
-    shap_desc, shap_risk, shap_prot, shap_chart = shap_explaination(f'models/{model}.pkl', patient_data, 'heart', model)
+    df_heart = pd.read_csv('data/heart.csv')
+    x_train_heart = df_heart.drop(columns=['target'])
+
+    diesease_type = 'heart'
+
+    shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(f'models/{model}.pkl', patient_data, diesease_type, model)
+    lime_desc, lime_risk, lime_prot, lime_chart, lime_pred = lime_explanation(f'models/{model}.pkl', patient_data, x_train_heart, diesease_type, model)
+
+    model_name = 'Random Forest' if 'rf' in model else 'XGBoost'
 
     return render_template('result-heart.html',
+                           selected_model_name = model_name,
+
                            shap_description = shap_desc,
                            shap_chart = url_for('static', filename=f'plots/{shap_chart}'),
                            shap_risk_1 = shap_risk[0], shap_risk_2 = shap_risk[1], shap_risk_3 = shap_risk[2],
                            shap_prot_1=shap_prot[0], shap_prot_2=shap_prot[1], shap_prot_3=shap_prot[2],
+                           shap_pred = shap_pred,
+
+                           lime_description = lime_desc,
+                           lime_chart = url_for('static', filename=f'plots/{lime_chart}'),
+                           lime_risk_1=lime_risk[0], lime_risk_2=lime_risk[1], lime_risk_3=lime_risk[2],
+                           lime_prot_1 = lime_prot[0], lime_prot_2 = lime_prot[1], lime_prot_3 = lime_prot[2],
+                           lime_pred = lime_pred
                            )
 
 @app.route("/predict-diabetes", methods=['GET'])
