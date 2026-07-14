@@ -1,8 +1,20 @@
-from flask import Flask, render_template, request, url_for
+import os
+
+from flask import Flask, render_template, request, url_for, redirect, session
 from xai_logic import shap_explaination, lime_explanation
+from models import db, User, Prediction
 import pandas as pd
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('KEY_FLASK')
+
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db.init_app(app)
+
+with app.app_context():
+    db.create_all()
 
 @app.route("/")
 def home():
@@ -42,17 +54,17 @@ def result_heart():
     return render_template('result-heart.html',
                            selected_model_name = model_name,
 
-                           shap_description = shap_desc,
-                           shap_chart = url_for('static', filename=f'plots/{shap_chart}'),
-                           shap_risk_1 = shap_risk[0], shap_risk_2 = shap_risk[1], shap_risk_3 = shap_risk[2],
-                           shap_prot_1=shap_prot[0], shap_prot_2=shap_prot[1], shap_prot_3=shap_prot[2],
-                           shap_pred = shap_pred,
+                           shap_description=shap_desc,
+                           shap_chart=url_for('static', filename=f'plots/{shap_chart}'),
+                           shap_risk=shap_risk,
+                           shap_prot=shap_prot,
+                           shap_pred=shap_pred,
 
-                           lime_description = lime_desc,
-                           lime_chart = url_for('static', filename=f'plots/{lime_chart}'),
-                           lime_risk_1=lime_risk[0], lime_risk_2=lime_risk[1], lime_risk_3=lime_risk[2],
-                           lime_prot_1 = lime_prot[0], lime_prot_2 = lime_prot[1], lime_prot_3 = lime_prot[2],
-                           lime_pred = lime_pred
+                           lime_description=lime_desc,
+                           lime_chart=url_for('static', filename=f'plots/{lime_chart}'),
+                           lime_risk=lime_risk,
+                           lime_prot=lime_prot,
+                           lime_pred=lime_pred
                            )
 
 @app.route("/predict-diabetes", methods=['GET'])
@@ -63,21 +75,48 @@ def diabetes_predict():
 def result_diabetes():
     raw_data = request.form.to_dict()
     patient_data = {}
-
+    model = ''
     try:
         for key, value in raw_data.items():
-            patient_data[key] = float(value)
+            if key == 'model':
+                model = value
+            else:
+                patient_data[key] = float(value)
 
     except (ValueError, TypeError):
-        return "Sprawdź poprawność podanych danych", 400
+        return "Sprawdź poprawność wprowadzonych danych", 400
+
+    df_diabetes = pd.read_csv('data/diabetes.csv')
+    x_train_diabetes = df_diabetes.drop(columns=['Diabetes_012'])
+
+    diesease_type = 'diabetes'
+
+    shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(f'models/{model}.pkl', patient_data, diesease_type, model)
+    lime_desc, lime_risk, lime_prot, lime_chart, lime_pred = lime_explanation(f'models/{model}.pkl', patient_data, x_train_diabetes, diesease_type, model)
+
+    model_name = 'Random Forest' if 'rf' in model else 'XGBoost'
 
 
-    return "ok"
+    return render_template('result-diabetes.html',
+                           selected_model_name=model_name,
+
+                           shap_description=shap_desc,
+                           shap_chart=url_for('static', filename=f'plots/{shap_chart}'),
+                           shap_risk=shap_risk,
+                           shap_prot=shap_prot,
+                           shap_pred=shap_pred,
+
+                           lime_description=lime_desc,
+                           lime_chart=url_for('static', filename=f'plots/{lime_chart}'),
+                           lime_risk=lime_risk,
+                           lime_prot=lime_prot,
+                           lime_pred=lime_pred
+                           )
 
 @app.route("/login")
 def login():
-    return "login page"
+    return render_template('login-page.html')
 
 @app.route("/register")
 def register():
-    return "register page"
+    return render_template('register-page.html')

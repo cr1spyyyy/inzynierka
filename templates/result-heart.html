@@ -165,25 +165,33 @@
                             <div class="col-12">
                                 <div class="p-3 bg-danger-subtle rounded border-start border-danger border-4">
                                     <small class="fw-bold text-danger d-block mb-1">
-                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Top 3 wzrost ryzyka:
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Czynniki zwiększające ryzyko:
                                     </small>
-                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
-                                        <li>{{ shap_risk_1 }}</li>
-                                        <li>{{ shap_risk_2 }}</li>
-                                        <li>{{ shap_risk_3 }}</li>
-                                    </ol>
+                                    {% if shap_risk %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in shap_risk %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
                                 </div>
                             </div>
                             <div class="col-12 mt-3">
                                 <div class="p-3 bg-success-subtle rounded border-start border-success border-4">
                                     <small class="fw-bold text-success d-block mb-1">
-                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Top 3 obniżenie ryzyka:
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Czynniki zmniejszające ryzyko:
                                     </small>
-                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
-                                        <li>{{ shap_prot_1 }}</li>
-                                        <li>{{ shap_prot_2 }}</li>
-                                        <li>{{ shap_prot_3 }}</li>
-                                    </ol>
+                                    {% if shap_prot %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in shap_prot %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
                                 </div>
                             </div>
                         </div>
@@ -197,25 +205,33 @@
                             <div class="col-12">
                                 <div class="p-3 bg-danger-subtle rounded border-start border-danger border-4">
                                     <small class="fw-bold text-danger d-block mb-1">
-                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Top 3 wzrost ryzyka:
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Czynniki zwiększające ryzyko:
                                     </small>
-                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
-                                        <li>{{ lime_risk_1 }}</li>
-                                        <li>{{ lime_risk_2 }}</li>
-                                        <li>{{ lime_risk_3 }}</li>
-                                    </ol>
+                                       {% if lime_risk %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in lime_risk %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
                                 </div>
                             </div>
                             <div class="col-12 mt-3">
                                 <div class="p-3 bg-success-subtle rounded border-start border-success border-4">
                                     <small class="fw-bold text-success d-block mb-1">
-                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Top 3 obniżenie ryzyka:
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Czynniki zmniejszające ryzyko:
                                     </small>
-                                    <ol class="mb-0 small fw-semibold text-dark ps-3">
-                                        <li>{{ lime_prot_1 }}</li>
-                                        <li>{{ lime_prot_2 }}</li>
-                                        <li>{{ lime_prot_3 }}</li>
-                                    </ol>
+                                    {% if lime_prot %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in lime_prot %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
                                 </div>
                             </div>
                         </div>

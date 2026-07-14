@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raport Diabetologiczny XAI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .metric-card {
+            border-left: 5px solid #0d6efd;
+        }
+        .xai-box {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+        }
+        .chart-placeholder {
+            min-height: 300px;
+            background-color: #eaeaea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #ced4da;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-activity text-primary me-2"></i>
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Strona Główna</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/predict-diabetes">Moduł Cukrzycy</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="#">Raport Diabetologiczny</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+
+        <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-white rounded shadow-sm metric-card">
+            <div>
+                <h2 class="mb-0 fw-bold text-dark">Raport Wyjaśnialnej Sztucznej Inteligencji (XAI)</h2>
+                <small class="text-muted">Analiza ryzyka zachorowania na cukrzycę</small>
+            </div>
+            <div>
+                <a href="/predict-diabetes" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Nowe badanie
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-12">
+                <div class="card shadow-sm border-0 bg-dark text-white">
+                    <div class="card-body p-4 text-center">
+                        <h4 class="text-uppercase tracking-wider text-info fw-bold mb-2">Główny Wynik Klasyfikacji</h4>
+                        <p class="text-muted mb-3">Analiza wykonana za pomocą modelu: <span class="badge bg-primary">{{ selected_model_name }}</span></p>
+
+                        <div class="d-flex justify-content-center align-items-center gap-3">
+                            <span class="display-3 fw-bold text-info">{{ (shap_pred + lime_pred)/2 }}%</span>
+                            <div class="text-start">
+                                <h5 class="mb-0 fw-bold">Prawdopodobieństwo występowania cukrzycy</h5>
+                                <small class="text-muted">Próg decyzyjny klasyfikatora wynosi 50%</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row text-center mb-4">
+            <div class="col">
+                <h3 class="fw-bold"><i class="bi bi-cpu-fill me-2 text-primary"></i>Interpretacja decyzji algorytmu</h3>
+                <p class="text-muted">Poniższe zestawienie prezentuje, które parametry i nawyki pacjenta miały kluczowy wpływ na podjęcie decyzji przez model.</p>
+            </div>
+        </div>
+
+        <!-- DIAGNOSTYKA SHAP & LIME -->
+        <div class="row g-4 mb-5">
+
+            <!-- METODA SHAP -->
+            <div class="col-lg-6">
+                <div class="card h-100 shadow-sm border-0 d-flex flex-column">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
+                        <span class="p-2 bg-danger-subtle rounded text-danger me-3"><i class="bi bi-bar-chart-steps fs-4"></i></span>
+                        <div>
+                            <h5 class="mb-0 fw-bold">Metoda SHAP</h5>
+                            <small class="text-muted">Precyzyjny podział wpływu cech na podstawie teorii gier</small>
+                        </div>
+                    </div>
+                    <div class="card-body p-4 flex-grow-1 d-flex flex-column">
+                        <div class="mb-4 text-center">
+                            <h6 class="fw-semibold text-muted text-start mb-2"><i class="bi bi-image me-1"></i>Wykres istotności cech SHAP</h6>
+                            {% if shap_chart %}
+                                <img src="{{ shap_chart }}" class="img-fluid rounded border" alt="Wykres SHAP">
+                            {% else %}
+                                <div class="chart-placeholder rounded">
+                                    <span class="text-muted small">[ Miejsce na wykres SHAP z xai_logic ]</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="xai-box p-3 mt-auto">
+                            <h6 class="fw-bold text-danger border-bottom pb-2 mb-2"><i class="bi bi-chat-left-text-fill me-2"></i>Analiza kliniczna SHAP:</h6>
+                            <p class="card-text small text-dark lh-base" style="text-align: justify;">
+                                {{ shap_description }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- METODA LIME -->
+            <div class="col-lg-6">
+                <div class="card h-100 shadow-sm border-0 d-flex flex-column">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
+                        <span class="p-2 bg-primary-subtle rounded text-primary me-3"><i class="bi bi-geo-fill fs-4"></i></span>
+                        <div>
+                            <h5 class="mb-0 fw-bold">Metoda LIME</h5>
+                            <small class="text-muted">Interpretacja lokalna wokół konkretnego przypadku pacjenta</small>
+                        </div>
+                    </div>
+                    <div class="card-body p-4 flex-grow-1 d-flex flex-column">
+                        <div class="mb-4 text-center">
+                            <h6 class="fw-semibold text-muted text-start mb-2"><i class="bi bi-image me-1"></i>Wykres wpływu cech LIME</h6>
+                            {% if lime_chart %}
+                                <img src="{{ lime_chart }}" class="img-fluid rounded border" alt="Wykres LIME">
+                            {% else %}
+                                <div class="chart-placeholder rounded">
+                                    <span class="text-muted small">[ Miejsce na wykres LIME z xai_logic ]</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="xai-box p-3 mt-auto">
+                            <h6 class="fw-bold text-primary border-bottom pb-2 mb-2"><i class="bi bi-chat-left-text-fill me-2"></i>Analiza kliniczna LIME:</h6>
+                            <p class="card-text small text-dark lh-base" style="text-align: justify;">
+                                {{ lime_description }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TABELA Czynnikow -->
+        <div class="card shadow-sm border-0 mt-5 mb-5">
+            <div class="card-body p-4">
+                <div class="border-bottom pb-2 mb-4">
+                    <h4 class="fw-bold text-dark mb-1">
+                        <i class="bi bi-layout-split me-2 text-primary"></i>Zestawienie najistotniejszych wartości
+                    </h4>
+                    <p class="text-muted small mb-0">
+                        Bezpośrednie porównanie kluczowych czynników ankietowych i klinicznych determinujących cukrzycę według obu algorytmów wyjaśniających.
+                    </p>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-6 border-end">
+                        <h5 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-bar-chart-steps me-2 text-danger"></i>Najistotniejsze cechy według SHAP
+                        </h5>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="p-3 bg-danger-subtle rounded border-start border-danger border-4">
+                                    <small class="fw-bold text-danger d-block mb-1">
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Czynniki zwiększające ryzyko:
+                                    </small>
+                                    {% if shap_risk %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in shap_risk %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <div class="p-3 bg-success-subtle rounded border-start border-success border-4">
+                                    <small class="fw-bold text-success d-block mb-1">
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Czynniki zmniejszające ryzyko:
+                                    </small>
+                                    {% if shap_prot %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in shap_prot %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <h5 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-geo-fill me-2 text-primary"></i>Najistotniejsze cechy według LIME
+                        </h5>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="p-3 bg-danger-subtle rounded border-start border-danger border-4">
+                                    <small class="fw-bold text-danger d-block mb-1">
+                                        <i class="bi bi-arrow-up-circle-fill me-1"></i>Czynniki zwiększające ryzyko:
+                                    </small>
+                                    {% if lime_risk %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in lime_risk %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <div class="p-3 bg-success-subtle rounded border-start border-success border-4">
+                                    <small class="fw-bold text-success d-block mb-1">
+                                        <i class="bi bi-arrow-down-circle-fill me-1"></i>Czynniki zmniejszające ryzyko:
+                                    </small>
+                                    {% if lime_prot %}
+                                        <ol class="mb-0 small fw-semibold text-dark ps-3">
+                                            {% for feature in lime_prot %}
+                                                <li>{{ feature }}</li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <span class="text-muted small ps-1">Brak wyraźnych czynników stymulujących</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3">
+        <p class="mb-0 small">Raport Medyczny — Diabetologia 2026</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
