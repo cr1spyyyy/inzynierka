@@ -146,6 +146,14 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
 
 
 def lime_explanation(model_path, patient_data, train_data, disease_type, model_name):
+    """
+    :param model_path: ścieżka modelu
+    :param patient_data: dane pacjenta
+    :param train_data: dane treningowe dla lime
+    :param disease_type: typ choroby, który badamy (heart lub diabetes)
+    :param model_name: nazwa modelu
+    :return: opis analizy modelu, czynniki zwiększajace ryzyko choroby, czynniki zmnniejszajace ryzyko choroby, nazwa pliku z wykresem
+    """
 
     feature_order_heart = [
         'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
@@ -253,6 +261,12 @@ def lime_explanation(model_path, patient_data, train_data, disease_type, model_n
 
 
 def translated_feature_name(feature_name, disease_type):
+    """
+    funkcja slużąca do tlumaczenia nazw cech modelu na język Polski
+    :param feature_name: nazwy cech
+    :param disease_type: typ choroby (heart lub diabetes)
+    :return: przetlumaczona nazwa na jezyk polski np age -> Wiek
+    """
 
     heart_translations = {
         'age': 'Wiek',
@@ -323,5 +337,3 @@ x_train_heart = df_heart.drop(columns=['target'])
 
 #lime_explanation('models/rf_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_rf_diabetes')
 #lime_explanation('models/xgb_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_xgb_diabetes')
-
-#TODO zrobic sformatowany tekst odpowiedzi pod strone + docstringi
