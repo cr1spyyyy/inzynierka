@@ -27,6 +27,19 @@ class Prediction(db.Model):
     prediction_result = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     patient_data_raw = db.Column(db.Text, nullable=False)
+    model_name = db.Column(db.String(50), nullable=False)
+
+    shap_description = db.Column(db.Text, nullable=True)
+    shap_chart = db.Column(db.String(255), nullable=True)
+    shap_risk = db.Column(db.Text, nullable=True)
+    shap_prot = db.Column(db.Text, nullable=True)
+    shap_pred = db.Column(db.Float, nullable=True)
+
+    lime_description = db.Column(db.Text, nullable=True)
+    lime_chart = db.Column(db.String(255), nullable=True)
+    lime_risk = db.Column(db.Text, nullable=True)
+    lime_prot = db.Column(db.Text, nullable=True)
+    lime_pred = db.Column(db.Float, nullable=True)
 
     def set_patient_data(self, data_dict):
         self.patient_data_raw = json.dumps(data_dict)

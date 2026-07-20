@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mój Profil - System Wspomagania Decyzji Medycznych</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-heart-pulse-fill text-danger me-2"></i>
+            </a>
+            <button class="navbar-expand-lg navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/">Strona Główna</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#moduly-diagnostyczne">Moduły XAI</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/predict-heart">Predykcja choroby serca</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/predict-diabetes">Predykcja cukrzycy</a>
+                    </li>
+                </ul>
+                {% if not 'user_id' in session %}
+                <div class="d-flex gap-2">
+                    <a href="/login" class="btn btn-outline-light btn-sm">Zaloguj się</a>
+                    <a href="/register" class="btn btn-primary btn-sm">Zarejestruj</a>
+                </div>
+                {% else %}
+                <div class="d-flex gap-2 align-items-center">
+                    <a href="/my-profile" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-person-circle me-1"></i> Mój profil</a>
+                    <a href="/logout" class="btn btn-danger btn-sm">Wyloguj się</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Nagłówek powitalny -->
+    <div class="bg-white border-bottom py-4 mb-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="fw-bold mb-1">Witaj ponownie, {{ session['username'] }}!</h2>
+                    <p class="text-muted mb-0">Oto Twój panel medyczny z historią wykonanych analiz diagnostycznych XAI.</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <a href="/predict-heart" class="btn btn-danger btn-sm me-1">
+                        <i class="bi bi-plus-lg me-1"></i> Badanie Serca
+                    </a>
+                    <a href="/predict-diabetes" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Badanie Cukrzycy
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container mb-5">
+
+        <!-- Kafelki ze statystykami (Opcjonalne) -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary text-white rounded p-3 me-3">
+                            <i class="bi bi-clipboard2-pulse fs-3"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted small">Wykonane badania</span>
+                            <h3 class="fw-bold mb-0">{{ predictions|length if predictions else 0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabela z Historią Badania -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-clock-history me-2 text-primary"></i>Historia Przeprowadzonych Predykcji
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th># ID</th>
+                                <th>Typ Badania</th>
+                                <th>Data wykonania</th>
+                                <th>Wybrany Model</th>
+                                <th>Wynik Predykcji</th>
+                                <th class="text-end">Akcja</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if predictions %}
+                                {% for pred in predictions %}
+                                <tr>
+                                    <td><strong>#{{ pred.id }}</strong></td>
+                                    <td>
+                                        {% if pred.type == 'heart' %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger">
+                                                <i class="bi bi-heart-pulse-fill me-1"></i> Choroba Serca
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-primary-subtle text-primary border border-primary">
+                                                <i class="bi bi-droplet-fill me-1"></i> Cukrzyca
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ pred.created_at.strftime('%Y-%m-%d %H:%M') if pred.created_at else 'Brak daty' }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ pred.model_name }}</span>
+                                    </td>
+                                    <td>
+                                        <!-- Przykładowe stopniowanie wyniku wg danych -->
+                                        {% if pred.prediction_result > 50.0 %}
+                                            <span class="badge bg-danger">{{ pred.prediction_result }}%</span>
+                                        {% else %}
+                                            <span class="badge bg-success">{{ pred.prediction_result }}%</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <!-- Przekierowanie do szczegółów danego wyniku na podstawie ID -->
+                                        <a href="/report-details/{{ pred.id }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-file-earmark-medical me-1"></i> Podgląd raportu
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        Nie wykonałeś jeszcze żadnych badań medycznych.<br>
+                                        Wybierz jeden z modułów diagnostycznych, aby wygenerować pierwszy raport.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-dark text-white text-center py-4 mt-auto">
+        <div class="container">
+            <p class="mb-0 small">System Wspomagania Decyzji Medycznych &copy; 2026</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

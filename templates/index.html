@@ -23,6 +23,7 @@
 </head>
 <body class="bg-light">
 
+    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="/">
@@ -47,10 +48,18 @@
                         <a class="nav-link active" href="/predict-diabetes">Predykcja cukrzycy</a>
                     </li>
                 </ul>
+                {% if not 'user_id' in session %}
                 <div class="d-flex gap-2">
                     <a href="/login" class="btn btn-outline-light btn-sm">Zaloguj się</a>
                     <a href="/register" class="btn btn-primary btn-sm">Zarejestruj</a>
                 </div>
+                {% else %}
+                <div class="d-flex gap-2 align-items-center">
+                    <a href="/my-profile" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-person-circle me-1"></i> Mój profil</a>
+                    <a href="/logout" class="btn btn-danger btn-sm">Wyloguj się</a>
+                </div>
+                {% endif %}
             </div>
         </div>
     </nav>
