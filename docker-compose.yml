@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    image: xai_prototype:1.0b
+    container_name: XAI_prorotype
+    ports:
+      - "5000:5000"
+    environment:
+      - KEY_FLASK=${KEY_FLASK}
+      - DATABASE_URL=${DATABASE_URL}
+    volumes:
+      - ./instance:/instance
+      - ./static/plots:/static/plots
+    restart: unless-stopped

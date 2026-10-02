@@ -242,7 +242,9 @@ def lime_explanation(model_path, patient_data, train_data, disease_type, model_n
 
     #rysowanie wykresu
     fig = exp.as_pyplot_figure(label=choosen_cc)
-    fig.savefig(f"static/plots/{filename}", bbox_inches="tight", dpi=150)
+    fig.tight_layout()
+    fig.savefig(f"static/plots/{filename}", dpi=150)
+    plt.close(fig)
 
     answer_time = time_stop - time_start
 
