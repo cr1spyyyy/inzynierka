@@ -130,7 +130,7 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
     answer_time = time_stop - time_start
 
     prediction = model.predict_proba(patient_data)[0][1]
-    prediction = round(prediction * 100, 1)
+    prediction = round(float(prediction) * 100, 1)
 
     description = (
         f"Analiza SHAP dla modelu {display_name} wykazała, że dla tego konkretnego rekordu "
@@ -249,7 +249,7 @@ def lime_explanation(model_path, patient_data, train_data, disease_type, model_n
     answer_time = time_stop - time_start
 
     prediction = model.predict_proba(df_ordered)[0][1]
-    prediction = round(prediction * 100, 1)
+    prediction = round(float(prediction) * 100, 1)
 
     description = (
         f"Analiza LIME dla modelu {display_name} wykazała, że dla tego konkretnego rekordu "
