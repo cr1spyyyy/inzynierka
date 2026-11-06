@@ -1,5 +1,9 @@
 import joblib
 import pandas as pd
+from pathlib import Path
+
+MODELS_DIR = Path(__file__).resolve().parent.parent / 'models'
+
 # dec 1
 patient_data_heart = {
     'age': 71,
@@ -44,8 +48,8 @@ patient_data_diabetes = {
 # choroby serca
 patient = pd.DataFrame([patient_data_heart])
 
-model_1 = joblib.load('models/rf_heart.pkl')
-model_2 = joblib.load('models/xgb_heart.pkl')
+model_1 = joblib.load(MODELS_DIR / 'rf_heart.pkl')
+model_2 = joblib.load(MODELS_DIR / 'xgb_heart.pkl')
 
 rf_pred = model_1.predict_proba(patient)
 xgb_pred = model_2.predict_proba(patient)
@@ -64,8 +68,8 @@ print("============================================")
 
 patient_2 = pd.DataFrame([patient_data_diabetes])
 
-model_3 = joblib.load('models/rf_diabetes.pkl')
-model_4 = joblib.load('models/xgb_diabetes.pkl')
+model_3 = joblib.load(MODELS_DIR / 'rf_diabetes.pkl')
+model_4 = joblib.load(MODELS_DIR / 'xgb_diabetes.pkl')
 
 rf_pred_d = model_3.predict_proba(patient_2)
 xgb_pred_d = model_4.predict_proba(patient_2)

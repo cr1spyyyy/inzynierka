@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   web:
     build: .
@@ -9,8 +7,7 @@ services:
       - "5000:5000"
     environment:
       - KEY_FLASK=${KEY_FLASK}
-      - DATABASE_URL=${DATABASE_URL}
     volumes:
-      - ./instance:/instance
-      - ./static/plots:/static/plots
+      - ./instance:/app/instance
+      - ./static/plots:/app/static/plots
     restart: unless-stopped

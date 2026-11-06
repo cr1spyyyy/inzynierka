@@ -1,5 +1,6 @@
 import os
 import json
+from pathlib import Path
 from flask import Flask, render_template, request, url_for, redirect, session, flash
 from xai_logic import shap_explaination, lime_explanation
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -7,10 +8,32 @@ from models import db, User, Prediction
 from datetime import timedelta
 import pandas as pd
 
-app = Flask(__name__)
-app.secret_key = os.environ.get('KEY_FLASK')
+BASE_DIR = Path(__file__).resolve().parent
+instance_dir = BASE_DIR / 'instance'
+instance_dir.mkdir(exist_ok=True)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+from functools import lru_cache
+from xai_logic import shap_explaination, lime_explanation, HEART_FEATURES, DIABETES_FEATURES
+
+DATA_DIR = BASE_DIR / 'data'
+MODELS_DIR = BASE_DIR / 'models'
+
+ALLOWED_MODELS = {
+    'heart': {'rf_heart', 'xgb_heart'},
+    'diabetes': {'rf_diabetes', 'xgb_diabetes'},
+}
+
+@lru_cache(maxsize=None)
+def load_train_data(csv_name, target_col):
+    return pd.read_csv(DATA_DIR / csv_name).drop(columns=[target_col])
+
+app = Flask(__name__)
+app.secret_key = os.environ.get('KEY_FLASK', 'inzynier-2026-praca-wazne')
+
+os.makedirs(app.instance_path, exist_ok=True)
+default_db_path = f"sqlite:///{os.path.join(app.instance_path, 'db_xai_inzynier.db')}"
+
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', default_db_path)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(minutes=30)
 app.config['SESSION_REFRESH_EACH_REQUEST'] = True
@@ -24,7 +47,7 @@ with app.app_context():
 def home():
     return render_template('index.html')
 
-# routey chorob serca
+# ==========================================   ROUTEY CHOROB SERCA   ===========================================
 
 @app.route("/predict-heart", methods=['GET'])
 def heart_predict():
@@ -33,27 +56,22 @@ def heart_predict():
 @app.route("/result-heart", methods=['POST'])
 def result_heart():
     raw_data = request.form.to_dict()
-    patient_data = {}
-    model = ''
+    model = raw_data.pop('model', None)
+
+    if model not in ALLOWED_MODELS['heart'] or set(raw_data) != set(HEART_FEATURES):
+        return "Sprawdź poprawność wprowadzonych danych", 400
+
     try:
-        for key, value in raw_data.items():
-            if key == 'oldpeak':
-                patient_data[key] = float(value)
-            elif key == 'model':
-                model = value
-            else:
-                patient_data[key] = int(value)
-
+        patient_data = {k: float(v) if k == 'oldpeak' else int(v) for k, v in raw_data.items()}
     except (ValueError, TypeError):
-            return "Sprawdź poprawność wprowadzonych danych", 400
-
-    df_heart = pd.read_csv('data/heart.csv')
-    x_train_heart = df_heart.drop(columns=['target'])
+        return "Sprawdź poprawność wprowadzonych danych", 400
 
     diesease_type = 'heart'
+    x_train_heart = load_train_data('heart.csv', 'target')
+    model_path = MODELS_DIR / f'{model}.pkl'
 
-    shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(f'models/{model}.pkl', patient_data, diesease_type, model)
-    lime_desc, lime_risk, lime_prot, lime_chart, lime_pred = lime_explanation(f'models/{model}.pkl', patient_data, x_train_heart, diesease_type, model)
+    shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(model_path, patient_data, diesease_type, model)
+    lime_desc, lime_risk, lime_prot, lime_chart, lime_pred = lime_explanation(model_path, patient_data, x_train_heart, diesease_type, model)
 
     final_pred = (shap_pred + lime_pred)/2
     model_name = 'Random Forest' if 'rf' in model else 'XGBoost'
@@ -128,7 +146,7 @@ def report_heart():
                            lime_pred=data['lime_pred']
                            )
 
-# routey cukrzycy
+# ===========================================   ROUTEY CUKRZYCY   ===========================================
 
 @app.route("/predict-diabetes", methods=['GET'])
 def diabetes_predict():
@@ -137,25 +155,22 @@ def diabetes_predict():
 @app.route("/result-diabetes", methods=['POST'])
 def result_diabetes():
     raw_data = request.form.to_dict()
-    patient_data = {}
-    model = ''
-    try:
-        for key, value in raw_data.items():
-            if key == 'model':
-                model = value
-            else:
-                patient_data[key] = float(value)
+    model = raw_data.pop('model', None)
 
+    if model not in ALLOWED_MODELS['diabetes'] or set(raw_data) != set(DIABETES_FEATURES):
+        return "Sprawdź poprawność wprowadzonych danych", 400
+
+    try:
+        patient_data = {k: float(v) for k, v in raw_data.items()}
     except (ValueError, TypeError):
         return "Sprawdź poprawność wprowadzonych danych", 400
 
-    df_diabetes = pd.read_csv('data/diabetes.csv')
-    x_train_diabetes = df_diabetes.drop(columns=['Diabetes_012'])
-
     diesease_type = 'diabetes'
+    x_train_diabetes = load_train_data('diabetes.csv', 'Diabetes_012')
+    model_path = MODELS_DIR / f'{model}.pkl'
 
-    shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(f'models/{model}.pkl', patient_data, diesease_type, model)
-    lime_desc, lime_risk, lime_prot, lime_chart, lime_pred = lime_explanation(f'models/{model}.pkl', patient_data, x_train_diabetes, diesease_type, model)
+    shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(model_path, patient_data, diesease_type, model)
+    lime_desc, lime_risk, lime_prot, lime_chart, lime_pred = lime_explanation(model_path, patient_data, x_train_diabetes, diesease_type, model)
 
     final_pred = (shap_pred + lime_pred)/2
     model_name = 'Random Forest' if 'rf' in model else 'XGBoost'
@@ -184,6 +199,10 @@ def result_diabetes():
             lime_prot=json.dumps(lime_prot) if isinstance(lime_prot, list) else lime_prot,
             lime_pred=lime_pred
         )
+        new_prediction.set_patient_data(patient_data)
+
+        db.session.add(new_prediction)
+        db.session.commit()
 
     session['diabetes_report'] = {
         'selected_model_name': model_name,
@@ -226,7 +245,7 @@ def report_diabetes():
                            lime_pred=data['lime_pred']
                            )
 
-# routy sesyjne
+# ===========================================   ROUTEY SESYJNE   ===========================================
 
 @app.route("/login", methods=['GET', 'POST'])
 def login():
@@ -293,7 +312,7 @@ def logout():
     session.pop('username', None)
     return redirect(url_for('home'))
 
-# route profilu zalogowanego uzytkownika
+# ===========================================   ROUTEY PROFILU UZYTKOWNIKA   ===========================================
 
 @app.route("/my-profile")
 def my_profile():
@@ -301,7 +320,7 @@ def my_profile():
         flash("Zaloguj sie, aby zobaczyć swój profil", "error")
         return redirect(url_for('home'))
 
-    user = User.query.get(session['user_id'])
+    user = db.session.get(User, session['user_id'])
 
     if not user:
         session.clear()
@@ -318,7 +337,7 @@ def report_details(pred_id):
         flash("Zaloguj się, aby zobaczyć szczegóły raporu", "error")
         return redirect(url_for('login'))
 
-    pred = Prediction.query.filter_by(id=pred_id, user_id=session['user_id']).first()
+    pred = Prediction.query.filter_by(id=pred_id, user_id=session['user_id']).first_or_404()
 
     template_name = 'report-diabetes.html' if pred.disease_type == 'diabetes' else 'report-heart.html'
 

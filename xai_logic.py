@@ -1,52 +1,64 @@
-import shap
-import joblib
 import time
 import uuid
+from pathlib import Path
+
+import joblib
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pandas as pd
+import shap
 from lime import lime_tabular
+
+BASE_DIR = Path(__file__).resolve().parent
+PLOTS_DIR = BASE_DIR / 'static' / 'plots'
+
+HEART_FEATURES = [
+    'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
+]
+
+DIABETES_FEATURES = [
+    'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke', 'HeartDiseaseorAttack', 'PhysActivity', 'Fruits',
+    'Veggies', 'HvyAlcoholConsump', 'AnyHealthcare', 'NoDocbcCost', 'GenHlth', 'MentHlth', 'PhysHlth', 'DiffWalk',
+    'Sex', 'Age', 'Education', 'Income'
+]
+
+DISEASE_LABELS = {
+    'heart': 'choroby serca',
+    'diabetes': 'cukrzycy',
+}
+
+
+def _feature_order(disease_type):
+    return HEART_FEATURES if disease_type == 'heart' else DIABETES_FEATURES
+
+
+def _target_class(model):
+    """Indeks klasy, której prawdopodobieństwo wyjaśniamy (2 = cukrzyca w zbiorze 0/1/2, 1 = choroba serca)."""
+    return 2 if len(model.classes_) == 3 else 1
 
 
 def shap_explaination(model_path, patient_data, disease_type, model_name):
     """
-    :param model_path: ścieżka modelu
-    :param patient_data: dane pacjenta
+    :param model_path: ścieżka modelu (str lub Path)
+    :param patient_data: dane pacjenta (dict)
     :param disease_type: typ choroby, który badamy (heart lub diabetes)
     :param model_name: nazwa modelu
-    :return: opis analizy modelu, czynniki zwiększajace ryzyko choroby, czynniki zmnniejszajace ryzyko choroby, nazwa pliku z wykresem
+    :return: opis analizy modelu, czynniki zwiększajace ryzyko choroby, czynniki zmniejszajace ryzyko choroby,
+             nazwa pliku z wykresem, predykcja w procentach
     """
 
-    #dane do odpowiedniego formatu
-
-    feature_order_heart = [
-        'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
-    ]
-
-    feature_order_diabetes = [
-        'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke', 'HeartDiseaseorAttack', 'PhysActivity', 'Fruits', 'Veggies', 'HvyAlcoholConsump',
-        'AnyHealthcare', 'NoDocbcCost', 'GenHlth', 'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
-    ]
-
-    feature_order = feature_order_heart if 'heart' == disease_type else feature_order_diabetes
+    feature_order = _feature_order(disease_type)
 
     df_raw = pd.DataFrame([patient_data])
     patient_data = df_raw[feature_order]
     model = joblib.load(model_path)
 
-    #licznik klas decyzyjnych (2 lub 3)
-    class_count = len(model.classes_)
-
-    if class_count == 3:
-        choosen_cc = 2
-    else:
-        choosen_cc = 1
+    choosen_cc = _target_class(model)
 
     time_start = time.time()
 
-    #explainer shap
-
+    # explainer shap
     explainer = shap.TreeExplainer(model)
     shap_values = explainer(patient_data)
 
@@ -61,75 +73,61 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
     values = single_shap.data
     importance = single_shap.values
 
-    # print(names)
-    # print(values)
-    # print(importance)
-    # print(shap_values.values)
-
-    # zipowanie nazw, wartosci i ich wplywu na decyzje (2) cukrzyca
-
     zipped_data = list(zip(names, values, importance))
 
-    #print(zipped_data)
-
     # podzial na zwiekszajace i zmniejszajace ryzyko
-
     risk_params = []
     protective_params = []
 
-    for names, values, importance in zipped_data:
-        if importance > 0:
-            risk_params.append((names, values, importance))
+    for feat_name, feat_value, feat_importance in zipped_data:
+        if feat_importance > 0:
+            risk_params.append((feat_name, feat_value, feat_importance))
         else:
-            protective_params.append((names, values, importance))
+            protective_params.append((feat_name, feat_value, feat_importance))
 
-    #sortowanie najbardziej wplywowych
-
-    risk_params.sort(reverse=True, key= lambda  x: x[2])
-    protective_params.sort(key= lambda  x: x[2])
+    # sortowanie najbardziej wplywowych
+    risk_params.sort(reverse=True, key=lambda x: x[2])
+    protective_params.sort(key=lambda x: x[2])
 
     # lista parametrow zwiekszajacych ryzyko choroby
     risk_strings = []
     risk_strings_desc = []
-    for name, value, importance in risk_params[:3]:
+    for name, value, imp in risk_params[:3]:
         pl_name = translated_feature_name(name, disease_type)
-        risk_strings.append(f"{pl_name} - {value} - (wpływ: +{importance:.2f})")
-        risk_strings_desc.append(f"{pl_name} (wpływ: +{importance:.2f})")
+        risk_strings.append(f"{pl_name} - {value} - (wpływ: +{imp:.2f})")
+        risk_strings_desc.append(f"{pl_name} (wpływ: +{imp:.2f})")
 
     risk_text_formatted = ", ".join(risk_strings_desc)
 
     # lista parametrow obnizajacych ryzyko
     protective_strings = []
     protective_strings_desc = []
-    for name, value, importance in protective_params[:3]:
+    for name, value, imp in protective_params[:3]:
         pl_name = translated_feature_name(name, disease_type)
-        protective_strings.append(f"{pl_name} - {value} - (wpływ: {importance:.2f})")
-        protective_strings_desc.append(f"{pl_name} (wpływ: {importance:.2f})")
+        protective_strings.append(f"{pl_name} - {value} - (wpływ: {imp:.2f})")
+        protective_strings_desc.append(f"{pl_name} (wpływ: {imp:.2f})")
 
     protective_text_formatted = ", ".join(protective_strings_desc)
 
     model_name = 'rf' if 'rf' in model_name else 'xgb'
-    display_name = "Random Forset" if 'rf' in model_name else "XGBoost"
+    display_name = "Random Forest" if model_name == 'rf' else "XGBoost"
     unique_id = uuid.uuid4().hex[:8]
 
     # unikatowa nazwa pliku wynikowego
-
     filename = f"shap_{disease_type}_{model_name}_{unique_id}.png"
 
-    #print(risk_params)
-    #print(protective_params)
-
-    plt.clf()
-
-    #rysowanie wykresu
-
+    plt.close('all')  # Czyszczenie starych figur z pamięci
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    
     shap.plots.waterfall(single_shap, show=False)
-    plt.savefig(f"static/plots/{filename}", bbox_inches='tight', dpi=150)
-    plt.close()
+    
+    fig = plt.gcf()
+    fig.savefig(PLOTS_DIR / filename, bbox_inches='tight', dpi=150)
+    plt.close(fig)
 
     answer_time = time_stop - time_start
 
-    prediction = model.predict_proba(patient_data)[0][1]
+    prediction = model.predict_proba(patient_data)[0][choosen_cc]
     prediction = round(float(prediction) * 100, 1)
 
     description = (
@@ -137,56 +135,39 @@ def shap_explaination(model_path, patient_data, disease_type, model_name):
         f"najważniejszymi czynnikami zwiększającymi ryzyko choroby są: {risk_text_formatted}. "
         f"Z kolei czynnikami najbardziej obniżającymi predykcję są: {protective_text_formatted}. "
         f"Czas działania modelu: {round(answer_time, 3)}s. "
-        f"Ryzyko choroby serca: {prediction}%"
+        f"Ryzyko {DISEASE_LABELS[disease_type]}: {prediction}%"
     )
-
 
     return description, risk_strings, protective_strings, filename, prediction
 
 
-
 def lime_explanation(model_path, patient_data, train_data, disease_type, model_name):
     """
-    :param model_path: ścieżka modelu
-    :param patient_data: dane pacjenta
-    :param train_data: dane treningowe dla lime
+    :param model_path: ścieżka modelu (str lub Path)
+    :param patient_data: dane pacjenta (dict)
+    :param train_data: dane treningowe dla lime (DataFrame bez kolumny docelowej)
     :param disease_type: typ choroby, który badamy (heart lub diabetes)
     :param model_name: nazwa modelu
-    :return: opis analizy modelu, czynniki zwiększajace ryzyko choroby, czynniki zmnniejszajace ryzyko choroby, nazwa pliku z wykresem
+    :return: opis analizy modelu, czynniki zwiększajace ryzyko choroby, czynniki zmniejszajace ryzyko choroby,
+             nazwa pliku z wykresem, predykcja w procentach
     """
 
-    feature_order_heart = [
-        'age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalach', 'exang', 'oldpeak', 'slope', 'ca', 'thal'
-    ]
+    feature_order = _feature_order(disease_type)
 
-    feature_order_diabetes = [
-        'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke', 'HeartDiseaseorAttack', 'PhysActivity', 'Fruits', 'Veggies', 'HvyAlcoholConsump',
-        'AnyHealthcare', 'NoDocbcCost', 'GenHlth', 'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
-    ]
-
-    feature_order = feature_order_heart if 'heart' == disease_type else feature_order_diabetes
-
-    #nazwy klas i wektor danych pacjenta
+    # nazwy cech i wektor danych pacjenta
     df_raw = pd.DataFrame([patient_data])
     df_ordered = df_raw[feature_order]
     feature_names = list(df_ordered.columns)
-    patient_data = df_ordered.iloc[0].values
+    patient_vector = df_ordered.iloc[0].values
 
     model = joblib.load(model_path)
 
-    #licznik klas
     class_names = [str(c) for c in model.classes_]
-
-    class_count = len(model.classes_)
-
-    if class_count == 3:
-        choosen_cc = 2
-    else:
-        choosen_cc = 1
+    choosen_cc = _target_class(model)
 
     time_start = time.time()
 
-    #explainer lime
+    # explainer lime
     explainer = lime_tabular.LimeTabularExplainer(
         training_data=train_data.values,
         feature_names=feature_names,
@@ -194,15 +175,19 @@ def lime_explanation(model_path, patient_data, train_data, disease_type, model_n
         mode='classification'
     )
 
+    def predict_fn_with_features(x):
+        df_x = pd.DataFrame(x, columns=feature_names)
+        return model.predict_proba(df_x)
+
     exp = explainer.explain_instance(
-        data_row=patient_data,
-        predict_fn=model.predict_proba,
+        data_row=patient_vector,
+        predict_fn=predict_fn_with_features,
         labels=(choosen_cc,)
     )
 
     time_stop = time.time()
 
-    lime_params = exp.as_list(label = choosen_cc)
+    lime_params = exp.as_list(label=choosen_cc)
 
     risk_params = []
     protective_params = []
@@ -213,42 +198,43 @@ def lime_explanation(model_path, patient_data, train_data, disease_type, model_n
         else:
             protective_params.append((name, value))
 
-    risk_params.sort(reverse=True, key = lambda x: x[1])
-    protective_params.sort(key = lambda x: x[1])
+    risk_params.sort(reverse=True, key=lambda x: x[1])
+    protective_params.sort(key=lambda x: x[1])
 
     # lista parametrow zwiekszajacych ryzyko choroby
     risk_strings = []
-    for name, importance in risk_params[:3]:
+    for name, imp in risk_params[:3]:
         pl_name = translated_feature_name(name, disease_type)
-        risk_strings.append(f"{pl_name} - (wpływ: +{importance:.2f})")
+        risk_strings.append(f"{pl_name} - (wpływ: +{imp:.2f})")
 
     risk_text_formatted = ", ".join(risk_strings)
 
     # lista parametrow obnizajacych ryzyko
     protective_strings = []
-    for name, importance in protective_params[:3]:
+    for name, imp in protective_params[:3]:
         pl_name = translated_feature_name(name, disease_type)
-        protective_strings.append(f"{pl_name} - (wpływ: {importance:.2f})")
+        protective_strings.append(f"{pl_name} - (wpływ: {imp:.2f})")
 
     protective_text_formatted = ", ".join(protective_strings)
 
-    #unikatowa nazwa pliku
+    # unikatowa nazwa pliku
     model_name = 'rf' if 'rf' in model_name else 'xgb'
-    display_name = "Random Forest" if 'rf' in model_name else "XGBoost"
+    display_name = "Random Forest" if model_name == 'rf' else "XGBoost"
     unique_id = uuid.uuid4().hex[:8]
     filename = f"lime_{disease_type}_{model_name}_{unique_id}.png"
 
     plt.clf()
 
-    #rysowanie wykresu
+    # rysowanie wykresu
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     fig = exp.as_pyplot_figure(label=choosen_cc)
     fig.tight_layout()
-    fig.savefig(f"static/plots/{filename}", dpi=150)
+    fig.savefig(PLOTS_DIR / filename, dpi=150)
     plt.close(fig)
 
     answer_time = time_stop - time_start
 
-    prediction = model.predict_proba(df_ordered)[0][1]
+    prediction = model.predict_proba(df_ordered)[0][choosen_cc]
     prediction = round(float(prediction) * 100, 1)
 
     description = (
@@ -256,7 +242,7 @@ def lime_explanation(model_path, patient_data, train_data, disease_type, model_n
         f"najważniejszymi czynnikami zwiększającymi ryzyko choroby są: {risk_text_formatted}. "
         f"Z kolei czynnikami najbardziej obniżającymi predykcję są: {protective_text_formatted}. "
         f"Czas działania modelu: {round(answer_time, 3)}s. "
-        f"Ryzyko choroby serca: {prediction}%"
+        f"Ryzyko {DISEASE_LABELS[disease_type]}: {prediction}%"
     )
 
     return description, risk_strings, protective_strings, filename, prediction
@@ -318,24 +304,3 @@ def translated_feature_name(feature_name, disease_type):
             return feature_name.replace(key_raw, key_translated)
 
     return feature_name
-
-
-
-#shap_explaination('models/rf_diabetes.pkl', patient_data_diabetes, 'plots/shap_rf_diabetes')
-#shap_explaination('models/xgb_diabetes.pkl', patient_data_diabetes, 'plots/shap_xgb_diabetes')
-
-#shap_explaination('models/xgb_heart.pkl', patient_data_heart, 'plots/shap_xgb_heart')
-#shap_explaination('models/rf_heart.pkl', patient_data_heart, 'plots/shap_rf_heart')
-
-#dane dla lime
-
-df_diabetes = pd.read_csv('data/diabetes.csv')
-df_heart = pd.read_csv('data/heart.csv')
-x_train_diabetes = df_diabetes.drop(columns=['Diabetes_012'])
-x_train_heart = df_heart.drop(columns=['target'])
-
-#lime_explanation('models/rf_heart.pkl', patient_data_heart, x_train_heart,'plots/lime_rf_heart')
-#lime_explanation('models/xgb_heart.pkl', patient_data_heart, x_train_heart,'plots/lime_xgb_heart')
-
-#lime_explanation('models/rf_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_rf_diabetes')
-#lime_explanation('models/xgb_diabetes.pkl', patient_data_diabetes, x_train_diabetes,'plots/lime_xgb_diabetes')
