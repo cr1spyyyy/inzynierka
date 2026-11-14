@@ -67,7 +67,7 @@ def result_heart():
         return "Sprawdź poprawność wprowadzonych danych", 400
 
     diesease_type = 'heart'
-    x_train_heart = load_train_data('heart.csv', 'target')
+    x_train_heart = load_train_data('heart_clean.csv', 'target')
     model_path = MODELS_DIR / f'{model}.pkl'
 
     shap_desc, shap_risk, shap_prot, shap_chart, shap_pred = shap_explaination(model_path, patient_data, diesease_type, model)

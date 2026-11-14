@@ -4,6 +4,10 @@ venv/
 env/
 .env
 
+.gitignore
+
+.dockerignore
+
 .idea/
 .vscode/
 *.suo

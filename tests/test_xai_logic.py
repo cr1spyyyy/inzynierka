@@ -17,7 +17,7 @@ MODELS_DIR = BASE_DIR / 'models'
 DATA_DIR = BASE_DIR / 'data'
 
 FEATURES = {'heart': HEART_FEATURES, 'diabetes': DIABETES_FEATURES}
-TARGETS = {'heart': ('heart.csv', 'target'), 'diabetes': ('diabetes.csv', 'Diabetes_012')}
+TARGETS = {'heart': ('heart_clean.csv', 'target'), 'diabetes': ('diabetes.csv', 'Diabetes_012')}
 LABELS = {'heart': 'choroby serca', 'diabetes': 'cukrzycy'}
 
 PATIENTS = {

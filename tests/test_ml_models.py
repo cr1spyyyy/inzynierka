@@ -37,7 +37,7 @@ def test_model_loads_and_predicts(filename, features, n_classes):
 
 
 @pytest.mark.parametrize('csv, target, features', [
-    ('heart.csv', 'target', HEART_FEATURES),
+    ('heart_clean.csv', 'target', HEART_FEATURES),
     ('diabetes.csv', 'Diabetes_012', DIABETES_FEATURES),
 ])
 def test_dataset_columns_match_features(csv, target, features):

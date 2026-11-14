@@ -34,4 +34,4 @@ def train_models(csv_path, target_col, prefix):
 
 
 train_models(DATA_DIR / 'diabetes.csv', 'Diabetes_012', 'diabetes')
-train_models(DATA_DIR / 'heart.csv', 'target', 'heart')
+train_models(DATA_DIR / 'heart_clean.csv', 'target', 'heart')
