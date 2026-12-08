@@ -1,7 +1,7 @@
 services:
   web:
     build: .
-    image: xai_prototype:1.0b
+    image: cr1spyyyy/xai_prototype:1.0d
     container_name: XAI_prorotype
     ports:
       - "5000:5000"

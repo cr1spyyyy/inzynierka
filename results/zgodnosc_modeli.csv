@@ -1,0 +1,5 @@
+choroba,metoda,spearman_rf_xgb,jaccard3_rf_xgb
+heart,shap,0.726007326007326,0.555
+heart,lime,0.7475274725274726,0.5
+diabetes,shap,0.782896103896104,0.7040000000000001
+diabetes,lime,0.8805751633986931,0.596

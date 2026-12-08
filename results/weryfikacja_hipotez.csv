@@ -1,0 +1,9 @@
+hipoteza,choroba,model,mediana_shap,mediana_lime,p,hipoteza_potwierdzona,poziomow_eps,przewaga_spearman,przewaga_jaccard3
+H2,diabetes,rf,0.00697320001199835,0.6152308499440551,3.896559845095909e-18,False,,,
+H2,diabetes,xgb,0.0301359500153921,0.5335646998719312,3.896559845095909e-18,False,,,
+H2,heart,rf,0.0024623000063001997,0.0329480500076897,1.6295557943119345e-11,False,,,
+H2,heart,xgb,0.009591249981895051,0.0223776499042287,3.09047858118837e-10,False,,,
+H1,diabetes,rf,,,,False,4.0,4.0,0.0
+H1,diabetes,xgb,,,,False,4.0,4.0,0.0
+H1,heart,rf,,,,False,4.0,3.0,0.0
+H1,heart,xgb,,,,False,4.0,0.0,0.0

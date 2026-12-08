@@ -20,9 +20,8 @@ def prepared(raw):
 
 def test_row_counts(prepared):
     clean, stats = prepared
-    assert stats['rekordy_w_pliku'] == 1025
-    assert stats['rekordy_unikalne'] == 302
-    assert stats['usuniete_z_kodem_braku'] == 6
+    assert stats['surowe_rekordy_w_pliku'] == 1025
+    assert stats['surowe_rekordy_powtarzajace_sie'] == 723
     assert len(clean) == 296
     assert not clean.duplicated().any()
 

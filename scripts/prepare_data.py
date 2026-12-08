@@ -117,7 +117,15 @@ def prepare_heart(df):
     :return: krotka (df_clean, stats) z oczyszczonymi danymi i słownikiem statystyk
     :raises ValueError: gdy w rekodowanych kolumnach wystąpią nieznane wartości
     """
-    stats = {'rekordy_w_pliku': len(df)}
+    stats = {
+            'surowe_rekordy_w_pliku': len(df),
+            'surowe_rekordy_powtarzajace_sie': int(df.duplicated().sum()),
+            'surowe_klasa_0': int((df['target'] == 0).sum()),
+            'surowe_klasa_1': int((df['target'] == 1).sum()),
+            'surowe_braki_jawne_nan': int(df.isna().sum().sum()),
+            'surowe_braki_ca_4': int((df['ca'] == 4).sum()),
+            'surowe_braki_thal_0': int((df['thal'] == 0).sum()),
+        }
 
     df = df.drop_duplicates()
     stats['rekordy_unikalne'] = len(df)
@@ -189,7 +197,7 @@ def main():
 
     for name, value in validate_diabetes(pd.read_csv(DIABETES_PATH)).items():
         print(f"  {name}: {value}")
-        
+
     print("Walidacja cukrzycy: OK")
 
 
